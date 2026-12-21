@@ -87,7 +87,7 @@ export function AigcFolderCreator() {
         <label>需求类型列：<select aria-label="需求类型列" value={typeColumn < maxColumns ? typeColumn : -1} disabled={working || !maxColumns} onChange={event => { setTypeColumn(+event.target.value); setRows([]) }}><option value={-1} disabled>{maxColumns ? '请选择对应列' : '请先粘贴表格'}</option>{labels.map((label, index) => <option key={index} value={index}>{label}</option>)}</select></label>
       </div>
       <p className="folder-help">{maxColumns ? `当前表格已识别 ${maxColumns} 列，可随时切换对应列。` : '粘贴后将按实际列数提供选项，默认使用第1列和第12列。'}</p>
-      <p className="aigc-naming-rule">命名规则：<code>【AI】{date}-需求名称-需求类型</code>，创建时使用当天日期。</p>
+      <p className="aigc-naming-rule">命名规则：<code>【AI】需求名称_需求类型_{date}</code>，创建时使用当天日期。</p>
     </section>
     <section className="folder-card">
       <h2>预览并检查 <small>{rows.length ? `已解析 ${rows.length} 条` : '请先解析内容'}</small></h2>
