@@ -16,5 +16,5 @@ export function creationDate(now = new Date()) {
 
 export function aigcFolderName(name: string, type: string, date: string) {
   const safeName = safeFolderPart(name); const safeType = safeFolderPart(type)
-  return safeName && safeType ? `【AI】${date}-${safeName}-${safeType}` : ''
+  return safeName && safeType ? `【AI】${safeName}_${safeType}_${date}` : ''
 }
