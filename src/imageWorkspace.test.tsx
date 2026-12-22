@@ -16,6 +16,21 @@ function Probe() { workspace = useImageWorkspace(); return null }
 afterEach(() => vi.restoreAllMocks())
 
 describe('共享任务与压缩设置', () => {
+  it('允许清空限制，重新输入时去掉前导零并保留小数', () => {
+    const view = render(<ImageWorkspaceProvider><Probe /></ImageWorkspaceProvider>)
+    act(() => { workspace.setLimitMB(''); workspace.setEdgeLimit('') })
+    expect(workspace.limitInput).toBe('')
+    expect(workspace.edgeInput).toBe('')
+    expect(workspace.limitMB).toBeNaN()
+    expect(workspace.edgeLimit).toBeNaN()
+    act(() => { workspace.setLimitMB('010'); workspace.setEdgeLimit('01500') })
+    expect(workspace.limitInput).toBe('10')
+    expect(workspace.edgeInput).toBe('1500')
+    act(() => workspace.setLimitMB('0.5'))
+    expect(workspace.limitMB).toBe(0.5)
+    view.unmount()
+  })
+
   it('两个工具默认大小限制为 2 MB；追加图片和更改下载选项不重置旧结果，压缩参数改变才重置', () => {
     const revoke = vi.fn()
     URL.revokeObjectURL = revoke

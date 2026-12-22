@@ -15,14 +15,24 @@ interface ImageWorkspaceValue {
   setCompressionMode: Dispatch<SetStateAction<CompressionMode>>
   inspectorMode: ProcessMode
   setInspectorMode: Dispatch<SetStateAction<ProcessMode>>
+  compressionBusy: boolean
+  setCompressionBusy: (busy: boolean) => void
+  limitInput: string
+  edgeInput: string
   limitMB: number
-  setLimitMB: Dispatch<SetStateAction<number>>
+  setLimitMB: (value: string | number) => void
   edgeEnabled: boolean
   edgeLimit: number
-  setEdgeLimit: Dispatch<SetStateAction<number>>
+  setEdgeLimit: (value: string | number) => void
 }
 
 const ImageWorkspaceContext = createContext<ImageWorkspaceValue | null>(null)
+
+function useLimitInput(initial: string) {
+  const [input, setInput] = useState(initial)
+  const update = (value: string | number) => setInput(String(value).replace(/^0+(?=\d)/, ''))
+  return [input, update] as const
+}
 
 export function ImageWorkspaceProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<ImageTask[]>([])
@@ -32,9 +42,12 @@ export function ImageWorkspaceProvider({ children }: { children: ReactNode }) {
   const importRegistry = importRegistryRef.current
   const [compressionMode, setCompressionMode] = useState<CompressionMode>('over')
   const [inspectorMode, setInspectorMode] = useState<ProcessMode>('over')
-  const [limitMB, setLimitMB] = useState(2)
+  const [compressionBusy, setCompressionBusy] = useState(false)
+  const [limitInput, setLimitMB] = useLimitInput('2')
+  const limitMB = limitInput === '' ? NaN : Number(limitInput)
   const edgeEnabled = true
-  const [edgeLimit, setEdgeLimit] = useState(8000)
+  const [edgeInput, setEdgeLimit] = useLimitInput('8000')
+  const edgeLimit = edgeInput === '' ? NaN : Number(edgeInput)
   const compressionSettings = compressionMode === 'convert' ? 'convert' : `over:${limitMB}:${edgeLimit}`
   const previousCompressionSettings = useRef(compressionSettings)
   useEffect(() => { tasksRef.current = tasks; importRegistry.settle() }, [tasks, importRegistry])
@@ -51,7 +64,7 @@ export function ImageWorkspaceProvider({ children }: { children: ReactNode }) {
     URL.revokeObjectURL(task.previewUrl)
     if (task.resultUrl) URL.revokeObjectURL(task.resultUrl)
   }), [])
-  return <ImageWorkspaceContext.Provider value={{ edgeEnabled, edgeLimit, setEdgeLimit, tasks, setTasks, tasksRef, importRegistry, compressionMode, setCompressionMode, inspectorMode, setInspectorMode, limitMB, setLimitMB }}>
+  return <ImageWorkspaceContext.Provider value={{ compressionBusy, setCompressionBusy, limitInput, edgeInput, edgeEnabled, edgeLimit, setEdgeLimit, tasks, setTasks, tasksRef, importRegistry, compressionMode, setCompressionMode, inspectorMode, setInspectorMode, limitMB, setLimitMB }}>
     {children}
   </ImageWorkspaceContext.Provider>
 }

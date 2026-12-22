@@ -57,9 +57,8 @@ async function filesFromDrop(dataTransfer: DataTransfer): Promise<File[]> {
 }
 
 function CompressionTool() {
-  const { tasks, setTasks, importRegistry, compressionMode, setCompressionMode, limitMB, setLimitMB, edgeEnabled, edgeLimit, setEdgeLimit } = useImageWorkspace()
+  const { compressionBusy: busy, setCompressionBusy: setBusy, limitInput, edgeInput, tasks, setTasks, importRegistry, compressionMode, setCompressionMode, limitMB, setLimitMB, edgeEnabled, edgeLimit, setEdgeLimit } = useImageWorkspace()
   const [dragging, setDragging] = useState(false)
-  const [busy, setBusy] = useState(false)
   const [message, setMessage] = useTransientNotice()
   const inputRef = useRef<HTMLInputElement>(null)
   const folderInputRef = useRef<HTMLInputElement>(null)
@@ -157,10 +156,13 @@ function CompressionTool() {
     track('image_process_started', 'compress', { count: queue.length, mode: compressionMode }, taskId)
     let cursor = 0
     const worker = async () => { while (cursor < queue.length) { const task = queue[cursor++]; const result = await processOne(task); counts.success += result.success; counts.skipped += result.skipped; counts.failed += result.failed; counts.qualified += result.qualified } }
-    await Promise.all(Array.from({ length: Math.min(2, queue.length) }, worker))
-    track('image_process_finished', 'compress', { ...counts, pending: 0, count: queue.length, duration: Math.round(performance.now() - started), mode: compressionMode }, taskId)
-    trackTimeSaving('compress', counts.success, taskId)
-    setBusy(false)
+    try {
+      await Promise.all(Array.from({ length: Math.min(2, queue.length) }, worker))
+      track('image_process_finished', 'compress', { ...counts, pending: 0, count: queue.length, duration: Math.round(performance.now() - started), mode: compressionMode }, taskId)
+      trackTimeSaving('compress', counts.success, taskId)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const download = (task: ImageTask) => {
@@ -242,9 +244,9 @@ function CompressionTool() {
             <button disabled={busy} className={compressionMode === 'over' ? 'active' : ''} onClick={() => setCompressionMode('over')}>处理超限</button>
 
           </div></div>
-          <div className="field"><label htmlFor="limit">大小限制</label><div className="input-unit"><input disabled={busy || compressionMode === 'convert'} id="limit" type="number" min="0.1" step="0.1" value={limitMB} onChange={e => setLimitMB(+e.target.value)} /><span>MB</span></div></div>
+          <div className="field"><label htmlFor="limit">大小限制</label><div className="input-unit"><input disabled={busy || compressionMode === 'convert'} id="limit" type="number" min="0.1" step="0.1" value={limitInput} onChange={e => setLimitMB(e.target.value)} /><span>MB</span></div></div>
 
-        <div className="dimension-grid"><div className="field"><label htmlFor="edge-limit" title="按图片最长边判断">尺寸限制</label><div className="input-unit"><input id="edge-limit" aria-label="尺寸限制（最长边）" type="number" min="1" step="1" value={edgeLimit} disabled={busy || compressionMode === 'convert'} onChange={event => setEdgeLimit(+event.target.value)} /><span>px</span></div></div></div></div><p className="hint"><Sparkles size={13} />{compressionMode === 'convert' ? '统一转为 JPG，保持像素尺寸；透明区域填充白色。' : '超出限制时自动处理；尺寸按最长边计算，保持宽高比。'}</p>
+        <div className="dimension-grid"><div className="field"><label htmlFor="edge-limit" title="按图片最长边判断">尺寸限制</label><div className="input-unit"><input id="edge-limit" aria-label="尺寸限制（最长边）" type="number" min="1" step="1" value={edgeInput} disabled={busy || compressionMode === 'convert'} onChange={event => setEdgeLimit(event.target.value)} /><span>px</span></div></div></div></div><p className="hint"><Sparkles size={13} />{compressionMode === 'convert' ? '统一转为 JPG，保持像素尺寸；透明区域填充白色。' : '超出限制时自动处理；尺寸按最长边计算，保持宽高比。'}</p>
         {tasks.length > 0 && <p className="hint">更改设置后需重新处理。</p>}
       </section>
       <aside className="summary-card card">

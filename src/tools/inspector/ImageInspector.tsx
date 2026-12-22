@@ -13,8 +13,9 @@ import './inspector.css'
 import { newTaskId, track, trackInspection, trackInspectionValue, trackTimeSaving } from '../../analytics'
 
 export function ImageInspector() {
-  const { tasks, setTasks, tasksRef, importRegistry, inspectorMode, setInspectorMode, limitMB, setLimitMB, edgeEnabled, edgeLimit, setEdgeLimit } = useImageWorkspace()
-  const [busy, setBusy] = useState(false)
+  const { compressionBusy, limitInput, edgeInput, tasks, setTasks, tasksRef, importRegistry, inspectorMode, setInspectorMode, limitMB, setLimitMB, edgeEnabled, edgeLimit, setEdgeLimit } = useImageWorkspace()
+  const [inspectorBusy, setBusy] = useState(false)
+  const busy = inspectorBusy || compressionBusy
   const [progressText, setProgressText] = useState('')
   const [activeDownload, setActiveDownload] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('order')
@@ -86,25 +87,18 @@ export function ImageInspector() {
     catch { notify('无法读取拖入的文件夹，请改用“选择文件夹”') }
   }
   const copy = async () => { try { await navigator.clipboard.writeText(createClipboardText(sorted)); track('output_action', 'inspect', { kind: 'copy', count: sorted.length, outputs: 1 }); notify('已复制全部结果') } catch { notify('复制失败，请检查剪贴板权限') } }
-  const patchTask = (id: string, patch: Partial<ImageTask>) => setTasks(current => current.map(task => task.id === id ? { ...task, ...patch } : task))
+  // Group downloads share source files, but must leave compression results intact.
   const processTask = async (task: ImageTask) => {
-    if (task.resultUrl) URL.revokeObjectURL(task.resultUrl)
-    patchTask(task.id, { result: undefined, resultUrl: undefined, resultWidth: undefined, resultHeight: undefined })
     if (inspectorMode === 'none' || (inspectorMode === 'over' && (task.file.type === 'image/jpeg' || /\.jpe?g$/i.test(task.name)) && task.size <= limitMB * MB && (!edgeEnabled || Math.max(task.width, task.height) <= edgeLimit))) {
-      patchTask(task.id, { status: 'skipped', progress: 100, error: undefined })
       batchRef.current.skipped++
       return task.file as File | Blob
     }
-    patchTask(task.id, { status: 'processing', progress: 4, error: undefined })
     try {
-      const result = await resizeToTarget(task.file, { targetBytes: limitMB * MB, limitBytes: inspectorMode === 'over' ? limitMB * MB : undefined, edgeLimit: edgeEnabled ? edgeLimit : undefined, edgeTarget: edgeLimit, onProgress: progress => patchTask(task.id, { progress }) })
-      if (task.resultUrl) URL.revokeObjectURL(task.resultUrl)
-      patchTask(task.id, { status: 'done', progress: 100, result: result.blob, resultUrl: URL.createObjectURL(result.blob), resultWidth: result.width, resultHeight: result.height })
+      const result = await resizeToTarget(task.file, { targetBytes: limitMB * MB, limitBytes: inspectorMode === 'over' ? limitMB * MB : undefined, edgeLimit: edgeEnabled ? edgeLimit : undefined, edgeTarget: edgeLimit })
       batchRef.current.success++
       if (result.blob.size <= limitMB * MB && (!edgeEnabled || Math.max(result.width, result.height) <= edgeLimit)) batchRef.current.qualified++
       return result.blob
     } catch (error) {
-      patchTask(task.id, { status: 'error', progress: 0, error: error instanceof Error ? error.message : '处理失败' })
       batchRef.current.failed++
       throw new Error(`${task.name}：${error instanceof Error ? error.message : '处理失败'}`)
     }
@@ -183,7 +177,7 @@ export function ImageInspector() {
       <ImagePlus size={36} /><strong>{busy ? '正在读取图片…' : '拖拽图片或文件夹到这里'}</strong><span>支持 JPG、JPEG、PNG、WEBP、TIFF；图片在两个图片工具间共享</span>
       <div className="inspector-upload-actions"><button type="button" onClick={event => { event.stopPropagation(); choose() }}><ImagePlus size={15} />选择图片</button><button type="button" onClick={event => { event.stopPropagation(); chooseFolder() }}><FolderOpen size={15} />选择文件夹</button></div>
     </section> : <>
-      <section className="inspector-settings-v2"><div className="process-heading"><Settings2 size={18}/><span><strong>下载处理</strong><small>下载分组时自动应用</small></span></div><div className="inspector-settings-row"><div className="field"><label>处理模式</label><div className="inspector-process-mode"><button disabled={busy} className={inspectorMode === 'none' ? 'active' : ''} onClick={() => setInspectorMode('none')}>保留原图</button><button disabled={busy} className={inspectorMode === 'over' ? 'active' : ''} onClick={() => setInspectorMode('over')}>处理超限</button></div></div><div className="field"><label htmlFor="inspect-limitMB" >大小限制</label><div className="input-unit"><input id="inspect-limitMB" type="number" min="0.1" step="0.1" value={limitMB} disabled={busy || inspectorMode === 'none'} onChange={event => setLimitMB(+event.target.value)} /><span>MB</span></div></div><div className="field"><label htmlFor="inspect-edgeLimit" title="按图片最长边判断">尺寸限制</label><div className="input-unit"><input id="inspect-edgeLimit" type="number" min="1" step="1" value={edgeLimit} disabled={busy || inspectorMode === 'none'} onChange={event => setEdgeLimit(+event.target.value)} /><span>px</span></div></div></div><p className="hint">{inspectorMode === 'none' ? '保留原文件，只按比例分组和命名。' : '下载时统一输出 JPG；超出大小或最长边限制时自动处理。'}</p></section>
+      <section className="inspector-settings-v2"><div className="process-heading"><Settings2 size={18}/><span><strong>下载处理</strong><small>下载分组时自动应用</small></span></div><div className="inspector-settings-row"><div className="field"><label>处理模式</label><div className="inspector-process-mode"><button disabled={busy} className={inspectorMode === 'none' ? 'active' : ''} onClick={() => setInspectorMode('none')}>保留原图</button><button disabled={busy} className={inspectorMode === 'over' ? 'active' : ''} onClick={() => setInspectorMode('over')}>处理超限</button></div></div><div className="field"><label htmlFor="inspect-limitMB" >大小限制</label><div className="input-unit"><input id="inspect-limitMB" type="number" min="0.1" step="0.1" value={limitInput} disabled={busy || inspectorMode === 'none'} onChange={event => setLimitMB(event.target.value)} /><span>MB</span></div></div><div className="field"><label htmlFor="inspect-edgeLimit" title="按图片最长边判断">尺寸限制</label><div className="input-unit"><input id="inspect-edgeLimit" type="number" min="1" step="1" value={edgeInput} disabled={busy || inspectorMode === 'none'} onChange={event => setEdgeLimit(event.target.value)} /><span>px</span></div></div></div><p className="hint">{inspectorMode === 'none' ? '保留原文件，只按比例分组和命名。' : '下载时统一输出 JPG；超出大小或最长边限制时自动处理。'}</p></section>
       <section className="ratio-groups">
         <div className="ratio-groups-head"><div><h2>按比例自动分组</h2><p>图片按最接近的标准画幅归组，便于批量核对与整理</p></div><div className="ratio-groups-tools"><span>{ratioGroups.length} 个比例组</span><button type="button" disabled={busy} onClick={() => void downloadAllGroups()}><Archive size={14} />{activeDownload === 'all' && progressText ? progressText : '下载全部分组'}</button></div></div>
         <div className="ratio-group-grid">{ratioGroups.map(group => <article className="ratio-group" key={group.ratio}>
