@@ -244,7 +244,7 @@ function CompressionTool() {
             <button disabled={busy} className={compressionMode === 'over' ? 'active' : ''} onClick={() => setCompressionMode('over')}>处理超限</button>
 
           </div></div>
-          <div className="field"><label htmlFor="limit">大小限制</label><div className="input-unit"><input disabled={busy || compressionMode === 'convert'} id="limit" type="number" min="0.1" step="0.1" value={limitInput} onChange={e => setLimitMB(e.target.value)} /><span>MB</span></div></div>
+          <div className="field"><label htmlFor="limit">大小限制</label><div className="input-unit"><input disabled={busy || compressionMode === 'convert'} id="limit" type="number" min="0" step="1" value={limitInput} onChange={e => setLimitMB(e.target.value)} /><span>MB</span></div></div>
 
         <div className="dimension-grid"><div className="field"><label htmlFor="edge-limit" title="按图片最长边判断">尺寸限制</label><div className="input-unit"><input id="edge-limit" aria-label="尺寸限制（最长边）" type="number" min="1" step="1" value={edgeInput} disabled={busy || compressionMode === 'convert'} onChange={event => setEdgeLimit(event.target.value)} /><span>px</span></div></div></div></div><p className="hint"><Sparkles size={13} />{compressionMode === 'convert' ? '统一转为 JPG，保持像素尺寸；透明区域填充白色。' : '超出限制时自动处理；尺寸按最长边计算，保持宽高比。'}</p>
         {tasks.length > 0 && <p className="hint">更改设置后需重新处理。</p>}
