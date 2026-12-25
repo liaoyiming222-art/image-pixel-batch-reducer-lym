@@ -1,5 +1,9 @@
 # PixelFlow · 本地效率工具
 
+[打开 PixelFlow 产品](https://pixelflow-image-tools.pages.dev/) · **[打开数据看板（无需登录）](https://pixelflow-image-tools.pages.dev/admin)** · [节约时间](https://pixelflow-image-tools.pages.dev/admin?view=savings)
+
+看板展示累计使用、月度统计、匹配成功图片数和预计节约时间。正式版本由本仓库 `main` 分支自动部署。
+
 <img src="public/pixelflow.svg" width="96" height="96" alt="PixelFlow 产品标志：像素汇聚成画幅">
 
 PixelFlow 是一个在浏览器中运行的本地工具箱，提供图片压缩、画幅比例检测与分组、文件夹批量处理，以及按名称查找图片。图片和表格内容在设备本地处理，无需上传到服务器。
