@@ -48,3 +48,28 @@
 @media(prefers-reduced-motion:reduce){.analytics-shell *{scroll-behavior:auto;transition:none!important}}
 .monthly-details>summary{padding:22px 24px;cursor:pointer;font-size:15px;font-weight:600;color:#30415e}.monthly-details[open]>summary{border-bottom:1px solid #ffffff8c}.monthly-details>summary::marker{color:#7764d0}.analytics-shell .dash-heading{margin-top:10px}.usage-column{transition:fill 160ms ease-out}.column-chart svg rect:focus-visible{outline:2px solid #5943cb;outline-offset:-2px}.analytics-shell .metric-card{min-height:115px}.analytics-shell .metric-card strong{margin-bottom:0}.analytics-shell .chart-tooltip{background:#ffffffeb;backdrop-filter:blur(12px);border-color:#fff;color:#4e6079}.analytics-shell .chart-tooltip b{color:#5140ba}
 @media(max-width:620px){.monthly-details>summary{padding:18px}.analytics-shell .metric-card{min-height:112px}}
+/* Keep the chart independent of the height of the period summary. */
+.analytics-shell .overview-grid{grid-template-columns:minmax(0,1fr) 290px;align-items:start}
+.analytics-shell .trend-panel{min-width:0}
+.analytics-shell .line-chart{min-height:0;margin:0 16px}
+.analytics-shell .line-chart svg{display:block;width:100%;height:auto}
+.analytics-shell .chart-foot{padding-top:10px;padding-bottom:20px}
+@media(max-width:1250px){
+ .analytics-shell .overview-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+ .analytics-shell .activity-panel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .analytics-shell .activity-panel>.panel-head{grid-column:1/-1;padding:18px 22px 10px}
+ .analytics-shell .activity-panel .period-visits{padding:16px;min-width:0;border-bottom:0;border-top:1px solid #ffffff8c}
+ .analytics-shell .activity-panel .period-visits strong{font-size:27px;display:block;margin-bottom:6px}
+ .analytics-shell .activity-panel .period-visits span{font-size:12px;white-space:normal;line-height:1.6}
+ .analytics-shell .chart-controls{flex-direction:row;flex-wrap:wrap;align-items:center}
+}
+@media(max-width:900px){.analytics-shell .activity-panel{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .analytics-shell .activity-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .analytics-shell .activity-panel .visitor-priority{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+ .analytics-shell .visitor-priority strong{margin-bottom:0!important}
+ .analytics-shell .visitor-priority .text-link{margin:0 0 0 auto}
+ .analytics-shell .trend-panel .panel-head{flex-wrap:wrap;gap:12px}
+ .analytics-shell .chart-controls{margin-left:auto}
+ .analytics-shell .line-chart{margin:0 8px}
+}
